@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Matskanner">
+<title>Matskanner</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdn.jsdelivr.net/npm/zxing-js/library/cjs/index.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100vh;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.app{max-width:480px;margin:0 auto;padding:1rem}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;padding-top:env(safe-area-inset-top)}
+.topbar h1{font-size:22px;font-weight:700}
+.topbar-sub{font-size:12px;color:#aaa}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e8e8e4;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:100}
+.nav-btn{flex:1;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;color:#bbb;font-size:10px;font-weight:600;transition:color .15s}
+.nav-btn.active{color:#1a1a1a}
+.nav-icon{font-size:20px;line-height:1}
+.card{background:#fff;border-radius:16px;padding:1.25rem;margin-bottom:1rem;border:1px solid #e8e8e4}
+.card-title{font-size:15px;font-weight:700;margin-bottom:1rem}
+.slbl{font-size:11px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;margin-top:4px}
+.btn{padding:11px 20px;border-radius:12px;border:1px solid #ddd;background:#f5f5f0;font-size:14px;cursor:pointer;font-weight:600;transition:all .15s}
+.btn:active{transform:scale(0.97)}
+.btn-p{background:#1a1a1a;color:#fff;border-color:transparent}
+.btn-g{background:#1D9E75;color:#fff;border-color:transparent}
+.btn-r{background:#E24B4A;color:#fff;border-color:transparent}
+.btn-sm{padding:7px 14px;font-size:13px;border-radius:10px}
+input,select{font-size:15px;padding:11px 13px;border-radius:12px;border:1px solid #ddd;background:#fafafa;color:#1a1a1a;width:100%}
+input:focus,select:focus{outline:none;border-color:#1a1a1a;background:#fff}
+label{font-size:12px;font-weight:600;color:#888;display:block;margin-bottom:5px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fg{margin-bottom:12px}
+.goal-result{background:#1a1a1a;color:#fff;border-radius:16px;padding:1.25rem;margin-bottom:1rem}
+.goal-result h3{font-size:13px;margin-bottom:1rem;opacity:.6;text-transform:uppercase;letter-spacing:.05em}
+.gmrow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #ffffff18}
+.gmrow:last-child{border-bottom:none}
+.gmname{font-size:14px;font-weight:600}
+.gmval{font-size:20px;font-weight:700}
+.gmunit{font-size:12px;opacity:.5;margin-left:3px}
+.goal-tip{background:#E1F5EE;border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px;color:#085041;line-height:1.6}
+.gtl{background:#f5f5f0;border-radius:12px;padding:14px;margin-top:0}
+.gtl-weeks{font-size:28px;font-weight:700}
+.gtl-lbl{font-size:13px;color:#888;margin-top:2px}
+.progress-bar{height:8px;background:#f0f0ec;border-radius:4px;margin-top:5px;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;transition:width .5s}
+.rc{background:#fff;border-radius:16px;border:1px solid #e8e8e4;margin-bottom:12px;overflow:hidden}
+.rh{padding:1rem 1.25rem .75rem;cursor:pointer}
+.rt{font-size:15px;font-weight:700;margin-bottom:4px}
+.rmeta{font-size:12px;color:#888;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 1.25rem .75rem}
+.rs{background:#f5f5f0;border-radius:10px;padding:8px 6px;text-align:center}
+.rsv{font-size:15px;font-weight:700}
+.rsl{font-size:10px;color:#888;font-weight:600;margin-top:2px}
+.rbody{padding:0 1.25rem 1.25rem;display:none;border-top:1px solid #f0f0ec;padding-top:1rem}
+.rbody.open{display:block}
+.ingrow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f8f8f5;font-size:13px}
+.ingrow:last-child{border-bottom:none}
+.cbox{background:#f5f5f0;border-radius:12px;padding:12px;margin-top:12px}
+.crow{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.crow.hi{font-weight:700;font-size:14px}
+.kpgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.kp{background:#fff;border-radius:10px;padding:8px;text-align:center;border:1px solid #e8e8e4}
+.kpv{font-size:14px;font-weight:700;color:#1D9E75}
+.kpl{font-size:10px;color:#888;font-weight:600;margin-top:2px}
+.stitle{font-size:13px;font-weight:700;margin:12px 0 8px}
+.step{display:flex;gap:10px;margin-bottom:8px;font-size:13px;line-height:1.5}
+.stepn{width:22px;height:22px;border-radius:50%;background:#1a1a1a;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-right:4px}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.fb{padding:6px 14px;border-radius:20px;border:1px solid #ddd;background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:#666;transition:all .15s}
+.fb.active{background:#1a1a1a;color:#fff;border-color:transparent}
+#video-wrap{position:relative;width:100%;border-radius:14px;overflow:hidden;background:#000;display:none;margin:14px 0;aspect-ratio:4/3}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-line{position:absolute;left:10%;right:10%;height:2.5px;background:#E24B4A;border-radius:2px;top:50%;animation:scanmove 2s ease-in-out infinite}
+@keyframes scanmove{0%,100%{top:20%}50%{top:80%}}
+.corner{position:absolute;width:28px;height:28px;border-color:#fff;border-style:solid}
+.c-tl{top:12px;left:12px;border-width:3px 0 0 3px;border-radius:4px 0 0 0}
+.c-tr{top:12px;right:12px;border-width:3px 3px 0 0;border-radius:0 4px 0 0}
+.c-bl{bottom:12px;left:12px;border-width:0 0 3px 3px;border-radius:0 0 0 4px}
+.c-br{bottom:12px;right:12px;border-width:0 3px 3px 0;border-radius:0 0 4px 0}
+.scan-hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 4px #0008}
+.mrow{display:flex;gap:8px;margin-top:10px}
+.mrow input{flex:1}
+.status{font-size:13px;color:#888;margin-top:10px;min-height:18px;text-align:center}
+.status.ok{color:#1D9E75;font-weight:600}
+.status.err{color:#E24B4A}
+.tip{font-size:12px;color:#ccc;margin-top:6px;text-align:center}
+.ph{display:flex;gap:14px;align-items:flex-start;margin-bottom:1rem}
+.pimg{width:76px;height:76px;object-fit:contain;border-radius:12px;border:1px solid #e8e8e4;background:#fafafa;flex-shrink:0}
+.ppla{width:76px;height:76px;border-radius:12px;border:1px solid #e8e8e4;background:#f5f5f0;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:34px}
+.pname{font-size:16px;font-weight:700;margin-bottom:4px;line-height:1.3}
+.pbrand{font-size:13px;color:#666}
+.pqty{font-size:12px;color:#aaa;margin-top:2px}
+.per-toggle{display:flex;gap:6px;margin-bottom:14px}
+.per-btn{padding:7px 16px;font-size:13px;border-radius:20px;border:1px solid #ddd;background:#fff;cursor:pointer;color:#666;font-weight:600;transition:all .15s}
+.per-btn.active{background:#1a1a1a;color:#fff;border-color:transparent}
+.nsrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.nsbadge{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff}
+.nutrients{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.nut{border-radius:12px;padding:12px 14px}
+.nut-label{font-size:11px;margin-bottom:4px;opacity:.7;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.nut-value{font-size:22px;font-weight:700;line-height:1}
+.nut-unit{font-size:13px;font-weight:500}
+.nut-per{font-size:11px;opacity:.5;margin-top:4px}
+.brow{display:flex;gap:8px;flex-wrap:wrap}
+.logitem{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #f0f0ec}
+.logitem:last-child{border-bottom:none}
+.logname{font-weight:600;font-size:14px}
+.logmeta{font-size:12px;color:#aaa;margin-top:2px}
+.logkcal{font-size:14px;color:#666;font-weight:600;white-space:nowrap}
+.del{background:none;border:none;font-size:22px;color:#ddd;cursor:pointer;padding:0 2px;line-height:1}
+.del:active{color:#E24B4A}
+.totals{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:1rem}
+.tot{background:#f5f5f0;border-radius:10px;padding:10px 6px;text-align:center}
+.tot-val{font-size:15px;font-weight:700}
+.tot-lbl{font-size:10px;color:#888;font-weight:600;margin-top:2px}
+.empty{color:#ccc;font-size:14px;text-align:center;padding:2.5rem 1rem;line-height:1.6}
+#result-section{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div><h1>Matskanner</h1><div class="topbar-sub">Næringsinnhold · Mål · Oppskrifter</div></div>
+  </div>
+
+  <div id="tab-skann">
+    <div class="card">
+      <div class="card-title">Skann strekkode</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-p" id="scan-btn" onclick="startScan()">&#9654; Kamera</button>
+        <button class="btn btn-r" id="stop-btn" onclick="stopScan()" style="display:none">&#9632; Stopp</button>
+      </div>
+      <div id="video-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="scan-line"></div>
+        <div class="corner c-tl"></div><div class="corner c-tr"></div>
+        <div class="corner c-bl"></div><div class="corner c-br"></div>
+        <div class="scan-hint">Hold strekkoden stille i rammen</div>
+      </div>
+      <div class="mrow">
+        <input type="text" id="barcode-input" placeholder="Skriv strekkode manuelt..." inputmode="numeric">
+        <button class="btn" onclick="lookupManual()">Søk</button>
+      </div>
+      <div class="status" id="status">Klar til å skanne</div>
+      <p class="tip">Test: 7038010013077 (Kvikk Lunsj)</p>
+    </div>
+    <div class="card" id="result-section">
+      <div id="product-header" class="ph"></div>
+      <div class="per-toggle">
+        <button class="per-btn active" onclick="setPer(100,this)">Per 100g</button>
+        <button class="per-btn" onclick="setPer('portion',this)">Per porsjon</button>
+      </div>
+      <div id="ns-wrap"></div>
+      <div class="nutrients" id="nutrients-grid"></div>
+      <div class="brow">
+        <button class="btn btn-p" onclick="addToLog()">+ Legg til i logg</button>
+        <button class="btn" onclick="document.getElementById('result-section').style.display='none'">Lukk</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-maal" style="display:none">
+    <div class="card">
+      <div class="card-title">Din informasjon</div>
+      <div class="frow">
+        <div class="fg"><label>Kjønn</label><select id="g-sex"><option value="m">Mann</option><option value="f">Kvinne</option></select></div>
+        <div class="fg"><label>Alder</label><input type="number" id="g-age" placeholder="24" min="15" max="80"></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Høyde (cm)</label><input type="number" id="g-height" placeholder="180"></div>
+        <div class="fg"><label>Vekt nå (kg)</label><input type="number" id="g-weight" placeholder="80"></div>
+      </div>
+      <div class="fg"><label>Aktivitetsnivå</label>
+        <select id="g-activity">
+          <option value="1.2">Stillesittende (lite trening)</option>
+          <option value="1.375">Lett aktiv (1–3 dager/uke)</option>
+          <option value="1.55" selected>Moderat aktiv (3–5 dager/uke)</option>
+          <option value="1.725">Veldig aktiv (6–7 dager/uke)</option>
+          <option value="1.9">Ekstremt aktiv (fysisk jobb + trening)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Mål</label>
+        <select id="g-goal">
+          <option value="cut">Gå ned i vekt</option>
+          <option value="maintain">Vedlikeholde vekten</option>
+          <option value="bulk">Bygge muskler (lean bulk)</option>
+        </select>
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Målvekt (kg)</label><input type="number" id="g-target" placeholder="75"></div>
+        <div class="fg"><label>Treningserfaring</label>
+          <select id="g-lifting">
+            <option value="beginner">Nybegynner</option>
+            <option value="inter">Mellomstadiet</option>
+            <option value="advanced">Erfaren</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-p" style="width:100%" onclick="calcGoal()">Beregn mine mål</button>
+    </div>
+    <div id="goal-output" style="display:none">
+      <div class="goal-tip" id="goal-tip"></div>
+      <div class="goal-result">
+        <h3>Daglige mål</h3>
+        <div class="gmrow"><span class="gmname">Kalorier</span><span><span class="gmval" id="r-kcal">—</span><span class="gmunit">kcal</span></span></div>
+        <div class="gmrow"><span class="gmname">Protein</span><span><span class="gmval" id="r-protein">—</span><span class="gmunit">g</span></span></div>
+        <div class="gmrow"><span class="gmname">Karbohydrater</span><span><span class="gmval" id="r-carb">—</span><span class="gmunit">g</span></span></div>
+        <div class="gmrow"><span class="gmname">Fett</span><span><span class="gmval" id="r-fat">—</span><span class="gmunit">g</span></span></div>
+      </div>
+      <div class="card"><div class="card-title">Tidslinje og fremgang</div><div id="goal-timeline"></div></div>
+      <div class="card"><div class="card-title">BMR og TDEE</div><div id="goal-tdee"></div></div>
+    </div>
+  </div>
+
+  <div id="tab-oppskrifter" style="display:none">
+    <div class="filter-row">
+      <button class="fb active" onclick="filterRecipes('alle',this)">Alle</button>
+      <button class="fb" onclick="filterRecipes('frokost',this)">Frokost</button>
+      <button class="fb" onclick="filterRecipes('middag',this)">Middag</button>
+      <button class="fb" onclick="filterRecipes('dessert',this)">Dessert</button>
+      <button class="fb" onclick="filterRecipes('billig',this)">Billigst</button>
+      <button class="fb" onclick="filterRecipes('protein',this)">Mest protein</button>
+    </div>
+    <div id="recipe-list"></div>
+  </div>
+
+  <div id="tab-logg" style="display:none">
+    <div class="card">
+      <div class="card-title">Dagens logg</div>
+      <div id="log-list"><div class="empty">Ingen produkter ennå.<br>Skann en matvare for å starte!</div></div>
+      <div class="totals" id="totals-grid" style="display:none"></div>
+      <div style="margin-top:14px"><button class="btn btn-sm" onclick="clearLog()">Tøm logg</button></div>
+    </div>
+    <div class="card" id="goal-progress-card" style="display:none">
+      <div class="card-title">Fremgang mot dagsmål</div>
+      <div id="goal-progress-content"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="showTab('skann',this)"><span class="nav-icon">&#128247;</span>Skann</button>
+  <button class="nav-btn" onclick="showTab('maal',this)"><span class="nav-icon">&#127919;</span>Mål</button>
+  <button class="nav-btn" onclick="showTab('oppskrifter',this)"><span class="nav-icon">&#127859;</span>Oppskrifter</button>
+  <button class="nav-btn" onclick="showTab('logg',this)"><span class="nav-icon">&#128203;</span>Logg</button>
+</nav>
+
+<script>
+const RECIPES=[
+{id:1,name:'Kyllingbryst med ris og brokkoli',category:'middag',time:'25 min',servings:1,description:'Klassisk bodybuilder-middag. Enkel, billig og fullpakket med protein.',ingredients:[{name:'Kyllingbryst',amount:'200g',costKr:24},{name:'Basmatiris (tørr)',amount:'80g',costKr:4},{name:'Brokkoli',amount:'150g',costKr:6},{name:'Olivenolje',amount:'1 ss',costKr:2},{name:'Hvitløk, salt, pepper',amount:'etter smak',costKr:1}],nutrition:{kcal:540,protein:52,carb:58,fat:10},totalCostKr:37,steps:['Kok ris etter anvisning ca. 18 min.','Del brokkoli i buketter og damp 5 min eller stek i panne.','Krydre kylling med salt og pepper. Stek 6–7 min per side til kjernetemperatur 74°C.','Server alt samlet med olivenolje over brokkolien.']},
+{id:2,name:'Laks med søtpotet og asparges',category:'middag',time:'30 min',servings:1,description:'Omega-3-rik middag med gode karbohydrater. Perfekt etter trening.',ingredients:[{name:'Laksefilet',amount:'180g',costKr:36},{name:'Søtpotet',amount:'200g',costKr:8},{name:'Asparges',amount:'100g',costKr:12},{name:'Sitron',amount:'½ stk',costKr:4},{name:'Olivenolje, dill, salt',amount:'etter smak',costKr:2}],nutrition:{kcal:580,protein:42,carb:44,fat:22},totalCostKr:62,steps:['Forvarm ovn 200°C. Skjær søtpotet i terninger med olje og salt, stek 20–25 min.','Legg laks i ildfast form, press sitron over, dryss dill. Stek 15–18 min.','Stek asparges i panne 3–4 min med litt olje.','Server alt og press ekstra sitron over.']},
+{id:3,name:'Bolognese med fullkornspasta',category:'middag',time:'35 min',servings:2,description:'Solid og mettende middag. Lag dobbel porsjon og spar til neste dag.',ingredients:[{name:'Karbonadedeig',amount:'400g',costKr:40},{name:'Fullkornspasta',amount:'200g',costKr:8},{name:'Hermetiske tomater',amount:'400g',costKr:12},{name:'Løk',amount:'1 stk',costKr:3},{name:'Hvitløk, oregano, salt',amount:'etter smak',costKr:2}],nutrition:{kcal:620,protein:38,carb:68,fat:18},totalCostKr:65,steps:['Kok pasta ca. 10 min etter anvisning.','Hakk løk og fres 3 min. Tilsett hvitløk og kjøttdeig, brun godt.','Hell over tomater og oregano. Småkok 15 min.','Bland med pasta og smak til.']},
+{id:4,name:'Havregrøt med bær og cottage cheese',category:'frokost',time:'10 min',servings:1,description:'Perfekt frokost med langsom karbo og mye protein. Holder deg mett lenge.',ingredients:[{name:'Havregryn',amount:'80g',costKr:3},{name:'Cottage cheese',amount:'100g',costKr:8},{name:'Frosne bær',amount:'100g',costKr:5},{name:'Honning',amount:'1 ts',costKr:2},{name:'Melk',amount:'2 dl',costKr:4}],nutrition:{kcal:430,protein:22,carb:62,fat:8},totalCostKr:22,steps:['Kok havregryn med melk på middels varme, rør jevnlig ca. 5 min.','Hell i skål, legg cottage cheese ved siden av.','Topp med bær (tin litt i mikro) og honning.']},
+{id:5,name:'Eggerøre med skinke og rugbrød',category:'frokost',time:'10 min',servings:1,description:'Rask og proteinrik frokost. Prøv 3 hele egg + 2 eggehviter for mer protein.',ingredients:[{name:'Egg',amount:'3 stk',costKr:10},{name:'Mager skinke',amount:'60g',costKr:9},{name:'Rugbrød',amount:'2 skiver',costKr:5},{name:'Smør',amount:'1 ts',costKr:2},{name:'Salt, pepper, gressløk',amount:'etter smak',costKr:1}],nutrition:{kcal:370,protein:28,carb:26,fat:17},totalCostKr:27,steps:['Pisk egg med salt og pepper.','Varm smør på lav varme. Hell i egg.','Rør sakte — ta av varmen mens den fortsatt er litt klissete.','Server med skinke og rugbrød ved siden.']},
+{id:6,name:'Kyllingsuppe med grønnsaker',category:'middag',time:'40 min',servings:3,description:'Varm og næringsrik suppe. Lag stor porsjon og frys ned enkeltporsjoner.',ingredients:[{name:'Kyllinglår (uten bein)',amount:'500g',costKr:45},{name:'Gulrot',amount:'200g',costKr:5},{name:'Selleri',amount:'2 stenger',costKr:6},{name:'Løk',amount:'1 stk',costKr:3},{name:'Kyllingbuljong, salt, pepper',amount:'etter smak',costKr:4}],nutrition:{kcal:310,protein:34,carb:12,fat:13},totalCostKr:63,steps:['Skjær kylling i terninger. Hakk grønnsaker grovt.','Brun kylling i gryte, tilsett løk og fres 2–3 min.','Hell over 1,2L vann og buljongterning. Kok opp.','Tilsett grønnsaker, skru ned og småkok 25 min. Smak til.']},
+{id:7,name:'Tunfisk og avokado risbowl',category:'middag',time:'15 min',servings:1,description:'Rask og næringsrik bowl. Ingen varmebehandling utenom risen.',ingredients:[{name:'Tunfisk i vann (boks)',amount:'185g',costKr:22},{name:'Ris (kokt)',amount:'150g',costKr:5},{name:'Avokado',amount:'½ stk',costKr:10},{name:'Agurk',amount:'½ stk',costKr:4},{name:'Soyasaus, limejuice',amount:'etter smak',costKr:2}],nutrition:{kcal:450,protein:38,carb:48,fat:12},totalCostKr:43,steps:['Kok ris (eller bruk rester).','Tøm tunfisk og smul opp.','Skjær avokado og agurk i terninger.','Legg alt i skål, drypp soyasaus og lime over.']},
+{id:8,name:'Proteinpannekaker',category:'frokost',time:'15 min',servings:1,description:'Smakfull frokost. Topp med bær og gresk yoghurt.',ingredients:[{name:'Havregryn (malt)',amount:'60g',costKr:3},{name:'Egg',amount:'2 stk',costKr:7},{name:'Cottage cheese',amount:'100g',costKr:8},{name:'Bakepulver',amount:'½ ts',costKr:1},{name:'Gresk yoghurt + bær',amount:'topping',costKr:8}],nutrition:{kcal:400,protein:30,carb:44,fat:11},totalCostKr:27,steps:['Blend havregryn til mel. Bland med egg, cottage cheese og bakepulver.','Stek på middels lav varme 2–3 min per side til gyllen.','Server med gresk yoghurt og bær på toppen.']},
+{id:9,name:'Biff med søtpotet og spinat',category:'middag',time:'25 min',servings:1,description:'Premium middag med mye jern og protein. Kjøp biff på tilbud og frys ned.',ingredients:[{name:'Indrefilet/ytrefilet',amount:'180g',costKr:75},{name:'Søtpotet',amount:'200g',costKr:8},{name:'Fersk spinat',amount:'80g',costKr:8},{name:'Smør, hvitløk, rosmarin',amount:'etter smak',costKr:4}],nutrition:{kcal:590,protein:46,carb:42,fat:24},totalCostKr:95,steps:['Stek søtpotet i terninger i ovn 200°C i 20 min med olje og salt.','La biffen bli romtemperert, krydre godt.','Stek på høy varme 2–3 min per side. Hvil 5 min.','Wok spinat raskt med hvitløk og smør.']},
+{id:10,name:'Gresk yoghurt med granola og frukt',category:'dessert',time:'3 min',servings:1,description:'Frisk dessert eller mellommåltid med mer protein enn du tror.',ingredients:[{name:'Gresk yoghurt (10%)',amount:'200g',costKr:14},{name:'Granola',amount:'40g',costKr:6},{name:'Banan eller bær',amount:'1 stk / 80g',costKr:4},{name:'Honning',amount:'1 ts',costKr:2}],nutrition:{kcal:350,protein:16,carb:46,fat:10},totalCostKr:26,steps:['Hell yoghurt i skål.','Topp med granola, frukt og honning.','Spis umiddelbart (granola blir myk etter en stund).']},
+{id:11,name:'Proteinkuler (no-bake)',category:'dessert',time:'20 min',servings:12,description:'Lag 12 kulter på én gang. 3–4 stk = godt snacks. Holder 1 uke i kjøleskap.',ingredients:[{name:'Havregryn',amount:'150g',costKr:5},{name:'Peanøttsmør',amount:'120g',costKr:12},{name:'Honning',amount:'3 ss',costKr:6},{name:'Mørk sjokolade (hakket)',amount:'50g',costKr:8},{name:'Vanilje, salt',amount:'en klype',costKr:1}],nutrition:{kcal:145,protein:5,carb:16,fat:7},totalCostKr:32,steps:['Bland alle ingredienser. La stå i kjøleskap 30 min.','Rull til kuler på størrelse med en golfball (ca. 30g).','Oppbevar i kjøleskap opptil 1 uke.']},
+{id:12,name:'Omelett med grønnsaker og ost',category:'frokost',time:'12 min',servings:1,description:'Rask og allsidig frokost. Tilsett det du har i kjøleskapet.',ingredients:[{name:'Egg',amount:'3 stk',costKr:10},{name:'Paprika',amount:'½ stk',costKr:5},{name:'Champignon',amount:'80g',costKr:6},{name:'Revet ost',amount:'30g',costKr:5},{name:'Smør, salt, pepper',amount:'etter smak',costKr:2}],nutrition:{kcal:340,protein:25,carb:7,fat:23},totalCostKr:28,steps:['Pisk egg med salt og pepper.','Stek paprika og sopp i smør 3–4 min.','Hell over egg, la stivne på kantene, legg ost over.','Brett omeletten i to når den er nesten stivnet.']}
+];
+
+let currentProduct=null,perMode=100,stream=null,codeReader=null,scanning=false;
+let log=JSON.parse(localStorage.getItem('matskanner_log')||'[]');
+let savedGoals=JSON.parse(localStorage.getItem('matskanner_goals')||'null');
+const NS_COLORS={a:'#1D9E75',b:'#5DCAA5',c:'#EF9F27',d:'#D85A30',e:'#E24B4A'};
+
+function setStatus(msg,cls){const el=document.getElementById('status');el.textContent=msg;el.className='status '+(cls||'')}
+
+async function startScan(){
+  setStatus('Starter kamera...','');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    const video=document.getElementById('video');video.srcObject=stream;
+    document.getElementById('video-wrap').style.display='block';
+    document.getElementById('scan-btn').style.display='none';
+    document.getElementById('stop-btn').style.display='';
+    setStatus('Hold strekkoden inn i rammen','');
+    if(typeof ZXing!=='undefined'){
+      codeReader=new ZXing.BrowserMultiFormatReader();scanning=true;
+      codeReader.decodeFromVideoElement(video,(result,err)=>{
+        if(result&&scanning){scanning=false;stopScan();document.getElementById('barcode-input').value=result.getText();lookupBarcode(result.getText())}
+      });
+    }
+  }catch(e){setStatus('Kameratilgang avslått — skriv inn manuelt','err')}
+}
+
+function stopScan(){
+  scanning=false;
+  if(codeReader){try{codeReader.reset()}catch(e){}codeReader=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  document.getElementById('video-wrap').style.display='none';
+  document.getElementById('scan-btn').style.display='';
+  document.getElementById('stop-btn').style.display='none';
+}
+
+function lookupManual(){const val=document.getElementById('barcode-input').value.trim();if(!val)return;lookupBarcode(val)}
+
+async function lookupBarcode(code){
+  setStatus('Søker i database...','');
+  try{
+    const res=await fetch('https://world.openfoodfacts.org/api/v0/product/'+code+'.json');
+    const data=await res.json();
+    if(data.status===1&&data.product)showProduct(data.product,code);
+    else setStatus('Fant ikke produktet.','err');
+  }catch(e){setStatus('Nettverksfeil: '+e.message,'err')}
+}
+
+function showProduct(p,code){
+  currentProduct=p;perMode=100;
+  const name=p.product_name||'Ukjent produkt';
+  const img=p.image_front_url||p.image_url||'';
+  setStatus('Fant: '+name,'ok');
+  document.getElementById('product-header').innerHTML=
+    (img?'<img class="pimg" src="'+img+'" onerror="this.style.display=\'none\'">':'<div class="ppla">&#127869;</div>')+
+    '<div><div class="pname">'+name+'</div>'+(p.brands?'<div class="pbrand">'+p.brands+'</div>':'')+(p.quantity?'<div class="pqty">'+p.quantity+'</div>':'')+'<div class="pqty" style="margin-top:2px;font-family:monospace">EAN: '+code+'</div></div>';
+  const ns=(p.nutriscore_grade||'').toLowerCase();
+  document.getElementById('ns-wrap').innerHTML=(ns&&NS_COLORS[ns])?'<div class="nsrow"><div class="nsbadge" style="background:'+NS_COLORS[ns]+'">'+ns.toUpperCase()+'</div><span style="font-size:13px;color:#888">Nutri-Score</span></div>':'';
+  document.querySelectorAll('.per-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  renderNutrients();
+  document.getElementById('result-section').style.display='block';
+  document.getElementById('result-section').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderNutrients(){
+  const p=currentProduct,n=p.nutriments||{};
+  const portionG=parseFloat(p.serving_size)||100;
+  const f=perMode===100?1:portionG/100;
+  const perLabel=perMode===100?'per 100g':'per porsjon ('+portionG+'g)';
+  const fmt=(v,d)=>(v!=null&&!isNaN(v))?parseFloat((v*f).toFixed(d)):null;
+  const items=[
+    {label:'Kalorier',val:fmt(n['energy-kcal_100g'],0),unit:'kcal',bg:'#E6F1FB',tc:'#0C447C'},
+    {label:'Protein',val:fmt(n.proteins_100g,1),unit:'g',bg:'#E1F5EE',tc:'#085041'},
+    {label:'Karbohydrater',val:fmt(n.carbohydrates_100g,1),unit:'g',bg:'#FAEEDA',tc:'#633806'},
+    {label:'Fett',val:fmt(n.fat_100g,1),unit:'g',bg:'#FAECE7',tc:'#712B13'},
+    {label:'Mettet fett',val:fmt(n['saturated-fat_100g'],1),unit:'g',bg:'#F1EFE8',tc:'#5F5E5A'},
+    {label:'Sukker',val:fmt(n.sugars_100g,1),unit:'g',bg:'#FBEAF0',tc:'#72243E'},
+    {label:'Fiber',val:fmt(n.fiber_100g,1),unit:'g',bg:'#EAF3DE',tc:'#27500A'},
+    {label:'Salt',val:fmt(n.salt_100g,2),unit:'g',bg:'#EEEDFE',tc:'#3C3489'},
+  ];
+  document.getElementById('nutrients-grid').innerHTML=items.map(n=>
+    '<div class="nut" style="background:'+n.bg+';color:'+n.tc+'">'+
+    '<div class="nut-label">'+n.label+'</div>'+
+    '<div class="nut-value">'+(n.val!==null?n.val:'—')+(n.val!==null?'<span class="nut-unit"> '+n.unit+'</span>':'')+'</div>'+
+    '<div class="nut-per">'+perLabel+'</div></div>'
+  ).join('');
+}
+
+function setPer(mode,btn){perMode=mode;document.querySelectorAll('.per-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderNutrients()}
+
+function addToLog(){
+  if(!currentProduct)return;
+  const p=currentProduct,n=p.nutriments||{};
+  const entry={id:Date.now(),name:p.product_name||'Ukjent',brand:p.brands||'',kcal:Math.round(n['energy-kcal_100g']||0),protein:parseFloat((n.proteins_100g||0).toFixed(1)),carb:parseFloat((n.carbohydrates_100g||0).toFixed(1)),fat:parseFloat((n.fat_100g||0).toFixed(1)),time:new Date().toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit'}),date:new Date().toLocaleDateString('no')};
+  log.unshift(entry);localStorage.setItem('matskanner_log',JSON.stringify(log));
+  setStatus('Lagt til i logg!','ok');
+}
+
+function calcGoal(){
+  const sex=document.getElementById('g-sex').value;
+  const age=parseInt(document.getElementById('g-age').value)||24;
+  const height=parseInt(document.getElementById('g-height').value)||180;
+  const weight=parseFloat(document.getElementById('g-weight').value)||80;
+  const activity=parseFloat(document.getElementById('g-activity').value)||1.55;
+  const goal=document.getElementById('g-goal').value;
+  const targetWeight=parseFloat(document.getElementById('g-target').value)||weight;
+  const lifting=document.getElementById('g-lifting').value;
+  const bmr=sex==='m'?Math.round(10*weight+6.25*height-5*age+5):Math.round(10*weight+6.25*height-5*age-161);
+  const tdee=Math.round(bmr*activity);
+  let targetKcal,proteinG,carbG,fatG,tipText,timelineHTML;
+  if(goal==='cut'){
+    targetKcal=tdee-500;proteinG=Math.round(weight*2.2);fatG=Math.round((targetKcal*0.25)/9);carbG=Math.round((targetKcal-proteinG*4-fatG*9)/4);
+    const kgToLose=weight-targetWeight;const weeks=kgToLose>0?Math.ceil((kgToLose*7700)/(500*7)):0;
+    tipText='Med 500 kcal daglig underskudd mister du ca. 0,5 kg per uke. Høyt proteininntak (2,2g/kg) er avgjørende for å bevare muskelmasse under vektnedgang.';
+    timelineHTML=kgToLose>0?'<div class="gtl"><div class="gtl-weeks">'+weeks+' uker</div><div class="gtl-lbl">estimert tid til '+targetWeight+'kg (–'+kgToLose.toFixed(1)+'kg)</div></div>':'<p style="color:#1D9E75;font-weight:600">Du er allerede på målvekten!</p>';
+  }else if(goal==='bulk'){
+    targetKcal=tdee+300;proteinG=Math.round(weight*2.0);fatG=Math.round((targetKcal*0.25)/9);carbG=Math.round((targetKcal-proteinG*4-fatG*9)/4);
+    const kgToGain=targetWeight-weight;const mpm=lifting==='beginner'?1.0:lifting==='inter'?0.6:0.3;const weeks=kgToGain>0?Math.ceil((kgToGain/mpm)*4.3):0;
+    tipText='Lean bulk med +300 kcal per dag gir minimal fettøkning. '+(lifting==='beginner'?'Som nybegynner kan du forvente ca. 1 kg lean mass per måned.':lifting==='inter'?'Med din erfaring er ca. 0,5–0,7 kg lean mass per måned realistisk.':'Erfarne løftere kan forvente ca. 0,2–0,4 kg lean mass per måned.');
+    timelineHTML=kgToGain>0?'<div class="gtl"><div class="gtl-weeks">'+weeks+' uker</div><div class="gtl-lbl">estimert til '+targetWeight+'kg (+'+kgToGain.toFixed(1)+'kg lean mass)</div></div>':'<p style="color:#1D9E75;font-weight:600">Målvekt er satt lik nåværende vekt.</p>';
+  }else{
+    targetKcal=tdee;proteinG=Math.round(weight*1.8);fatG=Math.round((targetKcal*0.30)/9);carbG=Math.round((targetKcal-proteinG*4-fatG*9)/4);
+    tipText='Vedlikeholdsinntak holder vekten stabil. Med dette proteininntaket bevarer du muskelmassen og støtter restitusjonen.';
+    timelineHTML='<div class="gtl"><div class="gtl-weeks" style="font-size:20px">Vedlikehold</div><div class="gtl-lbl">Spis TDEE-kalorier for å holde vekten stabil</div></div>';
+  }
+  savedGoals={kcal:targetKcal,protein:proteinG,carb:carbG,fat:fatG};
+  localStorage.setItem('matskanner_goals',JSON.stringify(savedGoals));
+  document.getElementById('r-kcal').textContent=targetKcal;
+  document.getElementById('r-protein').textContent=proteinG;
+  document.getElementById('r-carb').textContent=carbG;
+  document.getElementById('r-fat').textContent=fatG;
+  document.getElementById('goal-tip').textContent=tipText;
+  document.getElementById('goal-timeline').innerHTML=timelineHTML;
+  document.getElementById('goal-tdee').innerHTML=
+    '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:14px;color:#666">BMR (hvilestoffskifte)</span><span style="font-weight:700">'+bmr+' kcal</span></div>'+
+    '<div style="display:flex;justify-content:space-between"><span style="font-size:14px;color:#666">TDEE (totalt daglig forbruk)</span><span style="font-weight:700">'+tdee+' kcal</span></div>'+
+    '<p style="font-size:12px;color:#aaa;margin-top:10px;line-height:1.5">BMR = kalorier kroppen bruker i hvile. TDEE inkluderer aktivitet og er hva du faktisk forbrenner per dag.</p>';
+  document.getElementById('goal-output').style.display='block';
+  document.getElementById('goal-output').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+let activeFilter='alle';
+function filterRecipes(filter,btn){activeFilter=filter;document.querySelectorAll('.fb').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderRecipes()}
+
+function renderRecipes(){
+  let list=[...RECIPES];
+  if(activeFilter==='frokost')list=list.filter(r=>r.category==='frokost');
+  else if(activeFilter==='middag')list=list.filter(r=>r.category==='middag');
+  else if(activeFilter==='dessert')list=list.filter(r=>r.category==='dessert');
+  else if(activeFilter==='billig')list=list.sort((a,b)=>(a.totalCostKr/a.servings)-(b.totalCostKr/b.servings));
+  else if(activeFilter==='protein')list=list.sort((a,b)=>b.nutrition.protein-a.nutrition.protein);
+  const catColors={frokost:'background:#E1F5EE;color:#085041',middag:'background:#E6F1FB;color:#0C447C',dessert:'background:#FBEAF0;color:#72243E'};
+  const catLabel={frokost:'Frokost',middag:'Middag',dessert:'Dessert/snacks'};
+  document.getElementById('recipe-list').innerHTML=list.map(r=>{
+    const cps=(r.totalCostKr/r.servings).toFixed(0);
+    const kpp=(r.totalCostKr/r.servings/r.nutrition.protein).toFixed(2);
+    const kpk=(r.totalCostKr/r.servings/(r.nutrition.kcal/100)).toFixed(2);
+    const kpc=(r.totalCostKr/r.servings/r.nutrition.carb).toFixed(2);
+    return '<div class="rc">'+
+      '<div class="rh" onclick="toggleRecipe('+r.id+')">'+
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
+          '<div class="rt">'+r.name+'</div>'+
+          '<span style="font-size:20px;color:#ccc;transition:transform .2s" id="arr-'+r.id+'">&#8250;</span>'+
+        '</div>'+
+        '<div class="rmeta">'+
+          '<span class="tag" style="'+catColors[r.category]+'">'+catLabel[r.category]+'</span>'+
+          '<span>&#9200; '+r.time+'</span>'+
+          '<span>'+r.servings+' porsjon'+(r.servings>1?'er':'')+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="rstats">'+
+        '<div class="rs"><div class="rsv">'+r.nutrition.kcal+'</div><div class="rsl">kcal</div></div>'+
+        '<div class="rs"><div class="rsv">'+r.nutrition.protein+'g</div><div class="rsl">Protein</div></div>'+
+        '<div class="rs"><div class="rsv">'+r.nutrition.carb+'g</div><div class="rsl">Karbo</div></div>'+
+        '<div class="rs" style="background:#f0faf5"><div class="rsv" style="color:#1D9E75">'+cps+'kr</div><div class="rsl">/ porsjon</div></div>'+
+      '</div>'+
+      '<div class="rbody" id="body-'+r.id+'">'+
+        '<p style="font-size:13px;color:#666;margin-bottom:12px;line-height:1.5">'+r.description+'</p>'+
+        '<div class="slbl">Ingredienser</div>'+
+        r.ingredients.map(i=>'<div class="ingrow"><span>'+i.name+'</span><span style="color:#888;font-size:12px">'+i.amount+' — ca. '+i.costKr+' kr</span></div>').join('')+
+        '<div class="cbox">'+
+          '<div class="crow hi"><span>Totalpris</span><span>'+r.totalCostKr+' kr</span></div>'+
+          '<div class="crow"><span>Per porsjon</span><span>'+cps+' kr</span></div>'+
+          '<div class="slbl" style="margin-top:10px">Verdi per krone</div>'+
+          '<div class="kpgrid">'+
+            '<div class="kp"><div class="kpv">'+kpp+' kr</div><div class="kpl">per g protein</div></div>'+
+            '<div class="kp"><div class="kpv">'+kpk+' kr</div><div class="kpl">per 100 kcal</div></div>'+
+            '<div class="kp"><div class="kpv">'+kpc+' kr</div><div class="kpl">per g karbo</div></div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="stitle">Fremgangsmåte</div>'+
+        r.steps.map((s,i)=>'<div class="step"><div class="stepn">'+(i+1)+'</div><div>'+s+'</div></div>').join('')+
+        '<div style="margin-top:14px"><button class="btn btn-g btn-sm" onclick="addRecipeToLog('+r.id+')">+ Legg til i logg</button></div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+function toggleRecipe(id){
+  const body=document.getElementById('body-'+id);
+  const arr=document.getElementById('arr-'+id);
+  const open=body.classList.contains('open');
+  body.classList.toggle('open',!open);
+  arr.style.transform=open?'':'rotate(90deg)';
+}
+
+function addRecipeToLog(id){
+  const r=RECIPES.find(r=>r.id===id);if(!r)return;
+  const entry={id:Date.now(),name:r.name,brand:'',kcal:r.nutrition.kcal,protein:r.nutrition.protein,carb:r.nutrition.carb,fat:r.nutrition.fat,time:new Date().toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit'}),date:new Date().toLocaleDateString('no')};
+  log.unshift(entry);localStorage.setItem('matskanner_log',JSON.stringify(log));
+  alert(r.name+' er lagt til i loggen!');
+}
+
+function renderLog(){
+  const el=document.getElementById('log-list');
+  const tg=document.getElementById('totals-grid');
+  const today=new Date().toLocaleDateString('no');
+  const todayLog=log.filter(e=>e.date===today);
+  if(!todayLog.length){
+    el.innerHTML='<div class="empty">Ingen produkter i dag.<br>Skann eller legg til en oppskrift!</div>';
+    tg.style.display='none';
+    document.getElementById('goal-progress-card').style.display='none';
+    return;
+  }
+  el.innerHTML=todayLog.map(e=>
+    '<div class="logitem">'+
+    '<div><div class="logname">'+e.name+'</div><div class="logmeta">'+e.time+' · P: '+e.protein+'g · K: '+e.carb+'g · F: '+e.fat+'g</div></div>'+
+    '<div style="display:flex;align-items:center;gap:8px"><span class="logkcal">'+e.kcal+' kcal</span><button class="del" onclick="removeLog('+e.id+')">&#215;</button></div></div>'
+  ).join('');
+  const totKcal=todayLog.reduce((a,e)=>a+e.kcal,0);
+  const totProt=todayLog.reduce((a,e)=>a+e.protein,0).toFixed(1);
+  const totCarb=todayLog.reduce((a,e)=>a+e.carb,0).toFixed(1);
+  const totFat=todayLog.reduce((a,e)=>a+e.fat,0).toFixed(1);
+  tg.style.display='grid';
+  tg.innerHTML='<div class="tot"><div class="tot-val">'+totKcal+'</div><div class="tot-lbl">kcal</div></div><div class="tot"><div class="tot-val">'+totProt+'g</div><div class="tot-lbl">Protein</div></div><div class="tot"><div class="tot-val">'+totCarb+'g</div><div class="tot-lbl">Karbo</div></div><div class="tot"><div class="tot-val">'+totFat+'g</div><div class="tot-lbl">Fett</div></div>';
+  if(savedGoals){
+    const pKcal=Math.min(100,Math.round(totKcal/savedGoals.kcal*100));
+    const pProt=Math.min(100,Math.round(parseFloat(totProt)/savedGoals.protein*100));
+    const pCarb=Math.min(100,Math.round(parseFloat(totCarb)/savedGoals.carb*100));
+    const pFat=Math.min(100,Math.round(parseFloat(totFat)/savedGoals.fat*100));
+    const bc=p=>p>100?'#E24B4A':p>80?'#EF9F27':'#1D9E75';
+    document.getElementById('goal-progress-card').style.display='block';
+    document.getElementById('goal-progress-content').innerHTML=[
+      ['Kalorier',totKcal,savedGoals.kcal,'kcal',pKcal],
+      ['Protein',totProt,savedGoals.protein,'g',pProt],
+      ['Karbohydrater',totCarb,savedGoals.carb,'g',pCarb],
+      ['Fett',totFat,savedGoals.fat,'g',pFat],
+    ].map(([label,cur,max,unit,pct])=>
+      '<div style="margin-bottom:12px">'+
+      '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">'+
+      '<span style="font-weight:600">'+label+'</span>'+
+      '<span style="color:#666">'+cur+' / '+max+unit+' ('+pct+'%)</span></div>'+
+      '<div class="progress-bar"><div class="progress-fill" style="width:'+pct+'%;background:'+bc(pct)+'"></div></div></div>'
+    ).join('');
+  }
+}
+
+function removeLog(id){log=log.filter(e=>e.id!==id);localStorage.setItem('matskanner_log',JSON.stringify(log));renderLog()}
+function clearLog(){if(!confirm('Tøm loggen for i dag?'))return;const today=new Date().toLocaleDateString('no');log=log.filter(e=>e.date!==today);localStorage.setItem('matskanner_log',JSON.stringify(log));renderLog()}
+
+function showTab(name,btn){
+  ['skann','maal','oppskrifter','logg'].forEach(t=>document.getElementById('tab-'+t).style.display=t===name?'block':'none');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  if(name==='logg')renderLog();
+  if(name==='oppskrifter')renderRecipes();
+  if(name==='skann')stopScan();
+}
+
+document.getElementById('barcode-input').addEventListener('keydown',e=>{if(e.key==='Enter')lookupManual()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
